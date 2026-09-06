@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>REUNITE - Lost & Found Network</title>
   <meta name="description"
-    content="REUNITE is a custom-coded lost & found network with two-tier visual search — on-device d-hash matching plus AI image matching (Llama 4 Scout) — on a Node.js/Express backend to reconnect communities." />
+    content="REUNITE is a custom-coded lost and found network. Photograph what you lost and on-device d-hash matching finds it in the inventory, on a Node.js/Express backend." />
   <meta name="author" content="Ayaan Rustagi, Sree Kondapalli, Tushaar Singh" />
   <!-- Standard Favicon -->
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="32x32">
@@ -61,6 +61,9 @@
   <!-- API Backend -->
 
   <!-- EmailJS client -->
+  <!-- Loads in <head>, before first paint: the embedded layout is a
+       different shape and must not flash the full-page one first. -->
+  <script src="src/core/embed.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 </head>
 
@@ -381,16 +384,6 @@
             Upload photo
             <input type="file" id="findItemPhoto" accept="image/*" onchange="previewFileFind()">
           </label>
-          <div class="fp-match-mode" role="radiogroup" aria-label="Matching mode">
-            <button type="button" class="fp-mode active" data-mode="fast" data-action="setMatchMode('fast')"
-              title="This is fast and instant">
-              <span class="fp-mode-title">DHash</span>
-            </button>
-            <button type="button" class="fp-mode" data-mode="ai" data-action="setMatchMode('ai')"
-              title="This is accurate but slower">
-              <span class="fp-mode-title">AI</span>
-            </button>
-          </div>
         </div>
 
         <!-- AI scan results (shown when a photo is uploaded) -->
@@ -702,18 +695,8 @@
 
               <div class="rw-field">
                 <label for="rw_itemDescription">Description</label>
-                <div style="position: relative;">
-                  <textarea id="rw_itemDescription" rows="3" placeholder="Distinguishing features…"
-                    style="padding-bottom: 2.5rem;"
-                    oninput="document.getElementById('itemDescription').value=this.value"></textarea>
-                  <div class="rw-ai-desc-container">
-                    <button type="button" id="rwAiDescBtn" class="rw-btn-ai-desc"
-                      title="Generate description from photo">
-                      Auto-describe
-                    </button>
-                    <span id="rwAiDescStatus" class="rw-ai-desc-status hidden"></span>
-                  </div>
-                </div>
+                <textarea id="rw_itemDescription" rows="3" placeholder="Distinguishing features…"
+                  oninput="document.getElementById('itemDescription').value=this.value"></textarea>
                 <span class="rw-err" role="alert"></span>
               </div>
 
@@ -1443,7 +1426,7 @@
 
         <p class="sources-note">All application code, UI, branding, and the on-device d-hash / Levenshtein matching
           logic are original work by the development team (Ayaan Rustagi, Sree Kondapalli, Tushaar Singh). Third-party
-          libraries and the Groq / Llama&nbsp;4 Scout AI service used by the Accurate match mode are credited below.</p>
+          libraries used to build REUNITE are credited below.</p>
 
         <h4>Fonts</h4>
         <table class="sources-table">
@@ -1569,14 +1552,6 @@
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td><a href="https://groq.com/" target="_blank" rel="noopener">Groq API</a></td>
-              <td>Low-latency inference for Accurate match mode</td>
-            </tr>
-            <tr>
-              <td>Llama&nbsp;4 Scout (Meta AI)</td>
-              <td>Multimodal model comparing lost-item photos against inventory; Llama&nbsp;4 Community License</td>
-            </tr>
           </tbody>
         </table>
 

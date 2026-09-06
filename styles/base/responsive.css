@@ -1215,10 +1215,6 @@
         text-align: center;
     }
 
-    #page-found .fp-visual-bar .fp-match-mode {
-        width: 100% !important;
-    }
-
     /* Scan results: photo on top, matches below; single-column cards. */
     #page-found .fp-scan-grid {
         flex-direction: column;

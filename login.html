@@ -33,6 +33,9 @@
   <link rel="stylesheet" href="styles/base/responsive.css" />
   <link rel="stylesheet" href="styles/pages/auth.css" />
   <link rel="stylesheet" href="styles/base/animations.css" />
+  <!-- Loads in <head>, before first paint: the embedded layout is a
+       different shape and must not flash the full-page one first. -->
+  <script src="src/core/embed.js"></script>
 </head>
 
 <body class="auth-page">
@@ -278,7 +281,7 @@
 
         <p class="sources-note">All application code, UI, branding, and the on-device d-hash / Levenshtein matching
           logic are original work by the development team (Ayaan Rustagi, Sree Kondapalli, Tushaar Singh). Third-party
-          libraries and the Groq / Llama&nbsp;4 Scout AI service used by the Accurate match mode are credited below.</p>
+          libraries used to build REUNITE are credited below.</p>
 
         <h4>Fonts</h4>
         <table class="sources-table">
@@ -404,14 +407,6 @@
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td><a href="https://groq.com/" target="_blank" rel="noopener">Groq API</a></td>
-              <td>Low-latency inference for Accurate match mode</td>
-            </tr>
-            <tr>
-              <td>Llama&nbsp;4 Scout (Meta AI)</td>
-              <td>Multimodal model comparing lost-item photos against inventory; Llama&nbsp;4 Community License</td>
-            </tr>
           </tbody>
         </table>
 

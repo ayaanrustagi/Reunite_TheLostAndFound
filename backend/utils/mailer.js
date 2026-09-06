@@ -1,10 +1,9 @@
 // Server-side email alerts for the lost-and-found box sensor.
 //
 // Uses Gmail SMTP via an App Password (free, no third-party signup needed).
-// Mirrors the rest of the app's graceful-degradation philosophy (see Groq
-// AI match mode and the Mongo → in-memory fallback in backend/db.js):
-// if email isn't configured, the alert is logged to the console instead of
-// crashing the request.
+// Mirrors the rest of the app's graceful-degradation philosophy (see the
+// Mongo -> in-memory fallback in backend/db.js): if email isn't configured,
+// the alert is logged to the console instead of crashing the request.
 //
 // Required .env vars (all optional — alerting just no-ops if missing):
 //   ALERT_EMAIL_USER       Gmail address to send FROM

@@ -251,17 +251,6 @@
   background: rgba(var(--accent-rgb), 0.05);
 }
 
-/* Mode toggle inline */
-#page-found .fp-visual-bar .fp-match-mode {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  flex-shrink: 0;
-  width: 230px;
-}
-#page-found .fp-visual-bar .fp-mode {
-  padding: 8px 12px;
-}
 
 /* ── Scan results panel ───────────────────────────────────────────────────── */
 #page-found .fp-scan-grid {
@@ -545,48 +534,6 @@
 #page-found .toggle-claimed-btn {
   margin: 12px auto 0;
   display: block;
-}
-
-/* Fast / Accurate matching mode toggle */
-#page-found .fp-match-mode {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-#page-found .fp-mode {
-  text-align: left;
-  padding: 8px 10px;
-  border: 1px solid #94a3b8;
-  border-radius: 8px;
-  background: #ffffff;
-  color: var(--text-color);
-  cursor: pointer;
-  transition: all 0.15s;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-#page-found .fp-mode:hover { border-color: var(--text-color); }
-#page-found .fp-mode.active {
-  background: var(--accent-color);
-  border-color: var(--accent-color);
-  color: #ffffff;
-}
-#page-found .fp-mode-title {
-  font-family: var(--font-main);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0;
-}
-#page-found .fp-mode-sub {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #4b5563;
-}
-#page-found .fp-mode.active .fp-mode-sub {
-  color: rgba(255, 255, 255, 0.85);
 }
 
 /* AI scan overlay — hidden until a photo triggers it */

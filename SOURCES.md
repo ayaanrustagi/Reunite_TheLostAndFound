@@ -49,8 +49,6 @@ This document serves as a complete repository of all third-party libraries, util
 
 | API / Model | Version | Purpose / Justification | Date Accessed | License & Source |
 | :--- | :--- | :--- | :--- | :--- |
-| **Groq Cloud API** | REST v1 | Endpoint for low-latency visual-description comparing in the Accurate matching mode. | June 20, 2026 | [Groq API Terms](https://groq.com/terms-of-use/) |
-| **Llama 4 Scout** | `meta-llama/llama-4-scout-17b-16e-instruct` | Multimodal Large Language Model used to compare item details and confirm match likelihoods. | June 20, 2026 | [Llama 4 License Agreement](https://github.com/meta-llama/llama-models/blob/main/models/llama4/LICENSE) |
 
 ---
 
