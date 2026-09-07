@@ -14,6 +14,18 @@
     }
 
     var hasGSAP = typeof window.gsap !== 'undefined';
+
+    /* A reveal starts its target at opacity 0 and tweens it up, so it is only
+       safe while the tween can actually run. A hidden document throttles
+       requestAnimationFrame, and GSAP rides it -- so a login form opened in a
+       background tab (cmd-click, "open in new tab", a restored session, or an
+       embed sitting further down a Google Sites page) can still be blank
+       minutes later. Nothing a visitor has to read or type may depend on a
+       tween finishing, so when it cannot run we skip the reveal and let the
+       content stand as authored. */
+    function canRevealNow() {
+        return hasGSAP && !reduced() && !document.hidden;
+    }
     var finePointer = window.matchMedia('(pointer: fine)').matches;
 
     function onReady(fn) {
@@ -110,7 +122,7 @@
         }
 
         // Staggered reveal for auth page elements
-        if (hasGSAP && !reduced() && card) {
+        if (canRevealNow() && card) {
             var items = card.querySelectorAll('[data-reveal]');
             if (items.length) {
                 gsap.fromTo(items,
@@ -133,7 +145,7 @@
         if (!sections.length || !hasGSAP) return;
 
         function animateIn(section) {
-            if (reduced()) return;
+            if (!canRevealNow()) return;
             var items = section.querySelectorAll(
                 '.section-centered > .label-tech, .section-centered > h2, .tech-form > *'
             );
