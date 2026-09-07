@@ -1089,16 +1089,48 @@
 
         if (!trigger || !overlay || !video || !fileInput) return;
 
+        /* ---- capture window, used only when embedded ----------------------
+           A cross-origin frame is refused getUserMedia unless its parent wrote
+           allow="camera" on the iframe, which Google Sites does not, so the
+           in-page overlay can never light up there. A popup is not a child
+           frame though -- it is its own top-level context on our own origin,
+           where the default 'self' grant applies -- so camera.html can do the
+           capture and hand the photo back. */
+        let captureWindow = null;
+
+        function openCaptureWindow() {
+            if (captureWindow && !captureWindow.closed) {
+                captureWindow.focus();
+                return true;
+            }
+            const w = Math.min(720, screen.availWidth);
+            const h = Math.min(760, screen.availHeight);
+            captureWindow = window.open(
+                'camera.html', 'reunite_capture',
+                `width=${w},height=${h},left=${Math.max(0, (screen.availWidth - w) / 2)},` +
+                `top=${Math.max(0, (screen.availHeight - h) / 2)}`
+            );
+            /* Blocked by the popup blocker, or by a sandbox without
+               allow-popups. Either way there is no window to wait on. */
+            return !!captureWindow;
+        }
+
+        window.addEventListener('message', (event) => {
+            /* Only our own origin may put a photo into the form. */
+            if (event.origin !== window.location.origin) return;
+            const data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'reunite:photo' && typeof data.dataUrl === 'string') {
+                applyCapturedPhoto(data.dataUrl);
+            }
+        });
+
         // Open Camera overlay
         window.openReportCamera = async () => {
-            /* Embedded in Google Sites we are a cross-origin frame, and the
-               browser denies getUserMedia to one unless the parent delegated
-               camera on the iframe tag -- which Google's does not. Opening the
-               overlay would only show the permission error, so go straight to
-               the file picker. It is not permission-gated, and on a phone it
-               offers "Take Photo" itself, so nothing is actually lost. */
             if (window.REUNITE_EMBEDDED) {
-                fileInput.click();
+                /* If the popup cannot open, the file picker still works and on
+                   a phone it offers "Take Photo" itself, so the flow survives. */
+                if (!openCaptureWindow()) fileInput.click();
                 return;
             }
 
@@ -1164,8 +1196,10 @@
             await startCamera();
         });
 
-        // Use Photo
-        useBtn.addEventListener('click', () => {
+        /* Applies a captured photo to the wizard. Reached two ways: the shutter
+           in the in-page overlay, and the popup capture window used when we are
+           embedded and the overlay cannot get a camera. */
+        function applyCapturedPhoto(capturedDataUrl) {
             if (capturedDataUrl) {
                 // Apply photo to drop zone & forms
                 const photoPreview = document.getElementById('rwPhotoPreview');
@@ -1200,9 +1234,13 @@
                 } catch(e) {
                     console.error("Failed to set file input files:", e);
                 }
-
-                closeCameraOverlay();
             }
+        }
+
+        // Use Photo
+        useBtn.addEventListener('click', () => {
+            applyCapturedPhoto(capturedDataUrl);
+            if (capturedDataUrl) closeCameraOverlay();
         });
 
         async function startCamera() {
