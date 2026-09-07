@@ -123,7 +123,7 @@ select::-ms-expand {
 .input-tech:focus {
     border-color: var(--accent-color);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 78, 204, 0.06);
+    box-shadow: 0 8px 20px rgba(122, 31, 43, 0.06);
 }
 
 .input-group input,
@@ -592,7 +592,7 @@ select::-ms-expand {
     display: none;
 }
 
-/* Submit button inside redesigned forms — gradient brand blue */
+/* Submit button inside redesigned forms — gradient brand maroon */
 .tech-form .btn-primary {
     min-height: 54px;
     border-radius: 14px;

@@ -275,10 +275,12 @@ function fpEscHtml(s) {
  * @returns {String} Compiled card HTML string
  */
 function renderFpCard(item, idx) {
-    // Use consistent clean color for all item cards
-    const hue = 220; // fixed neutral blue
-    const bg  = `oklch(0.96 0.02 ${hue})`; // premium light background
-    const fg  = `oklch(0.40 0.10 ${hue})`;
+    /* One tint for every card with no photo. Warm neutral rather than the
+       maroon itself: a grid of cards in the accent colour competes with the
+       buttons, and the point of the placeholder is to recede. */
+    const hue = 40;
+    const bg  = `oklch(0.955 0.008 ${hue})`;
+    const fg  = `oklch(0.46 0.030 ${hue})`;
     const cat = (item.category || 'other').toString().toUpperCase();
     const title = fpEscHtml(item.title || 'Untitled');
     const loc   = fpEscHtml(item.location || '');
@@ -674,16 +676,16 @@ async function renderAdmin() {
     if (pendingEl) pendingEl.innerHTML = pending.length ? pending.map(i => `
         <div class="list-item clickable" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); this.click(); }" onclick="openAdminDetailModal('report', '${i.id}')">
             <div style="display: flex; align-items: center; gap: 1rem;">
-              ${i.image ? `<img src="${i.image}" class="admin-thumb" alt="Item">` : '<div class="admin-thumb admin-thumb-missing" style="background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #1d4ed8; border: 1px dashed #1d4ed8;">?</div>'}
+              ${i.image ? `<img src="${i.image}" class="admin-thumb" alt="Item">` : '<div class="admin-thumb admin-thumb-missing" style="background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #7A1F2B; border: 1px dashed #7A1F2B;">?</div>'}
               <div class="item-info">
                 <div class="ref-code">REF: ${i.id.substring(5, 13).toUpperCase()}</div>
                 <strong>${i.title}</strong>
-                ${!i.image ? '<span style="font-size: 0.65rem; color: #1d4ed8; display: block;">NO IMAGE ATTACHED</span>' : ''}
+                ${!i.image ? '<span style="font-size: 0.65rem; color: #7A1F2B; display: block;">NO IMAGE ATTACHED</span>' : ''}
               </div>
             </div>
             <div class="admin-actions-inline" onclick="event.stopPropagation()">
                 ${!i.image ? `<button onclick="requestItemPhoto('${i.id}')" class="btn btn-sm btn-outline orange">REQUEST PHOTO</button>` : ''}
-                <button onclick="approveItem('${i.id}')" class="btn btn-sm btn-outline blue">APPROVE</button>
+                <button onclick="approveItem('${i.id}')" class="btn btn-sm btn-outline accent">APPROVE</button>
                 <button onclick="rejectItem('${i.id}')" class="btn btn-sm btn-outline red">REJECT</button>
             </div>
         </div>
@@ -695,18 +697,18 @@ async function renderAdmin() {
         return `
             <div class="list-item clickable" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); this.click(); }" onclick="openAdminDetailModal('claim', '${c.id}')">
                 <div style="display: flex; align-items: center; gap: 1rem; flex: 1; min-width: 0;">
-                  ${c.image ? `<img src="${c.image}" class="admin-thumb" alt="Proof">` : `<div class="admin-thumb admin-thumb-missing" style="background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #1d4ed8; border: 1px dashed #1d4ed8;">?</div>`}
+                  ${c.image ? `<img src="${c.image}" class="admin-thumb" alt="Proof">` : `<div class="admin-thumb admin-thumb-missing" style="background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #7A1F2B; border: 1px dashed #7A1F2B;">?</div>`}
                   <div class="item-info">
                     <div class="ref-code">CLAIM BY: ${c.claimant_name.toUpperCase()}</div>
                     <strong>${item?.title || 'Unknown Item'}</strong>
-                    ${!c.image ? '<span style="font-size: 0.65rem; color: #1d4ed8; display: block;">NO PROOF IMAGE</span>' : ''}
+                    ${!c.image ? '<span style="font-size: 0.65rem; color: #7A1F2B; display: block;">NO PROOF IMAGE</span>' : ''}
                   </div>
                 </div>
                 <div class="admin-actions-inline" onclick="event.stopPropagation()">
                     ${(c.status || '').toLowerCase() === 'under_review' 
-                        ? `<span style="font-size: 0.7rem; font-weight: bold; color: #1d4ed8; margin-right: 10px; border: 1px solid #1d4ed8; padding: 4px 8px; border-radius: 4px;">AWAITING DETAILS</span>` 
+                        ? `<span style="font-size: 0.7rem; font-weight: bold; color: #7A1F2B; margin-right: 10px; border: 1px solid #7A1F2B; padding: 4px 8px; border-radius: 4px;">AWAITING DETAILS</span>` 
                         : `<button onclick="requestClaimDetails('${c.id}')" class="btn btn-sm btn-outline orange">REQUEST DETAILS</button>`}
-                    <button onclick="approveClaim('${c.id}')" class="btn btn-sm btn-outline blue">VERIFY</button>
+                    <button onclick="approveClaim('${c.id}')" class="btn btn-sm btn-outline accent">VERIFY</button>
                 </div>
             </div>
         `;

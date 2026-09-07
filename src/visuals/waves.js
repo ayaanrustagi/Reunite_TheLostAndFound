@@ -6,7 +6,7 @@ class Waves {
         // setup wave animation
         this.container = container;
         this.options = {
-            strokeColor: options.strokeColor || '#004ecc',
+            strokeColor: options.strokeColor || '#7A1F2B',
             backgroundColor: options.backgroundColor || '#ffffff',
             pointerSize: options.pointerSize || 0.5,
             ...options
@@ -286,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (container) {
         new Waves(container, {
-            strokeColor: '#004ecc', // Blue lines
+            strokeColor: '#7A1F2B', // Maroon lines
             backgroundColor: '#ffffff' // White background
         });
     }

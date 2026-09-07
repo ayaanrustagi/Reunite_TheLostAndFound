@@ -63,16 +63,15 @@ body.reduced-motion .scrollhero-canvas {
   /* near-black headline */
   --mana-ink-2: #3A4250;
   --mana-ink-3: #4b5563;
-  --mana-pink: #1d4ed8;
-  /* accent → blue (reusing var name) */
-  --mana-magenta: #1e40af;
+  --mana-pink: #7A1F2B;
+  --mana-magenta: #4E1119;
   --mana-rule: rgba(15, 20, 25, 0.12);
   --mana-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --mana-display: 'Bricolage Grotesque', sans-serif;
-  --c-green: #15803d;
-  --c-blue: #1d4ed8;
-  --c-orange: #c2410c;
-  --c-pink: #be185d;
+  --c-green: #14663A;
+  --c-accent: #7A1F2B;
+  --c-orange: #A8480F;
+  --c-pink: #8A6D1F;
   background: transparent;
 }
 
@@ -150,7 +149,7 @@ body.reduced-motion .scrollhero-canvas {
   }
 }
 
-/* ---- ghost number (first digit outlined blue, second digit filled blue) ---- */
+/* ---- ghost number (first digit outlined, second digit filled) ---- */
 .sh-ghostnum {
   position: absolute;
   left: clamp(12px, 5vw, 80px);
@@ -172,12 +171,12 @@ body.reduced-motion .scrollhero-canvas {
 
 .sh-ghostnum .sh-gn-a {
   color: transparent;
-  -webkit-text-stroke: 12px #2563EB;
+  -webkit-text-stroke: 12px #7A1F2B;
 }
 
 .sh-ghostnum .sh-gn-b {
-  color: #2563EB;
-  -webkit-text-stroke: 3px #2563EB;
+  color: #7A1F2B;
+  -webkit-text-stroke: 3px #7A1F2B;
 }
 
 /* ---- step panels ---- */

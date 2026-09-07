@@ -261,7 +261,8 @@ input:checked+.slider:before {
 body.high-contrast {
     --text-color: #000000;
     --muted-text: #222222;
-    --accent-color: #004ecc;
+    /* the deepest maroon, for the widest gap against white */
+    --accent-color: #4E1119;
     --panel-bg: #ffffff;
     --bg-color: #f8f9fa;
     --border-color: #000000;

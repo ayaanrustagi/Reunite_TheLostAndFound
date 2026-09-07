@@ -79,13 +79,13 @@
 }
 
 .dock-btn:hover {
-    color: var(--accent-color); /* Turn blue on hover */
+    color: var(--accent-color); /* Turn maroon on hover */
     opacity: 1;
     transform: translateY(-1px);
 }
 
 .dock-btn:hover::before {
-    background-color: rgba(29, 78, 216, 0.04);
+    background-color: rgba(122, 31, 43, 0.04);
 }
 
 .dock-label {
@@ -94,7 +94,7 @@
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: inherit; /* Inherit color from parent .dock-btn (ink-2 when inactive, accent blue when active/hovered) */
+    color: inherit; /* Inherit color from parent .dock-btn (ink-2 when inactive, accent when active/hovered) */
 }
 
 .dock-btn.active {
@@ -103,7 +103,7 @@
 }
 
 .dock-btn.active::before {
-    background-color: rgba(29, 78, 216, 0.08); /* Active highlight */
+    background-color: rgba(122, 31, 43, 0.08); /* Active highlight */
 }
 
 .dock-divider {
@@ -265,7 +265,7 @@
 .header-search-wrap:focus-within {
     background: var(--panel-bg);
     border-color: var(--accent-color);
-    box-shadow: 0 4px 15px rgba(0, 78, 204, 0.15);
+    box-shadow: 0 4px 15px rgba(122, 31, 43, 0.15);
     width: 300px;
 }
 
@@ -534,7 +534,7 @@
     }
 
     .desktop-header .nav-btn.active {
-        background: rgba(0, 78, 204, 0.04) !important;
+        background: rgba(122, 31, 43, 0.04) !important;
         color: var(--accent-color) !important;
         font-weight: 700 !important;
         box-shadow: none !important;

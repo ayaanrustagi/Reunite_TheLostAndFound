@@ -3,13 +3,13 @@
   'use strict';
 
   var SH_STEPS = [
-    { k: '01 · REPORT',      t: 'Snap what you found',       c: 'var(--c-blue)',
+    { k: '01 · REPORT',      t: 'Snap what you found',       c: 'var(--c-accent)',
       d: 'Snap a photo of the item you found. Reunite creates a secure visual signature directly on your device.' },
-    { k: '02 · FINGERPRINT', t: 'Hashed on your device',     c: 'var(--c-blue)',
+    { k: '02 · FINGERPRINT', t: 'Hashed on your device',     c: 'var(--c-accent)',
       d: 'Your fingerprint is matched against every lost report and your actual photo never leaves your phone.' },
-    { k: '03 · MATCH',       t: 'The owner gets a nudge',     c: 'var(--c-blue)',
+    { k: '03 · MATCH',       t: 'The owner gets a nudge',     c: 'var(--c-accent)',
       d: 'When a potential match is found, both parties are instantly notified. Your contact information remains completely private until you choose to share it.' },
-    { k: '04 · UNLOCK',      t: 'Unlock the reunion',         c: 'var(--c-blue)',
+    { k: '04 · UNLOCK',      t: 'Unlock the reunion',         c: 'var(--c-accent)',
       d: 'Confirm a few details to claim your item, then grab a pickup code to get it back.' },
   ];
 
@@ -39,9 +39,11 @@
     var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
     camera.position.set(0, 0.2, 14.5);
 
-    /* ---- materials (matte blue-grey, palette-matched) ---- */
-    var gold   = new THREE.MeshStandardMaterial({ color: 0x7C8AA0, metalness: 0.32, roughness: 0.72 });
-    var accent = new THREE.MeshStandardMaterial({ color: 0x2563EB, emissive: 0x1D4ED8, emissiveIntensity: 0.25, metalness: 0.30, roughness: 0.65 });
+    /* ---- materials (Rouse maroon and gold) ----
+       The variable was always called `gold` but held a blue-grey; now it holds
+       school gold and is metallic enough to read as brass rather than mustard. */
+    var gold   = new THREE.MeshStandardMaterial({ color: 0xC9A227, metalness: 0.62, roughness: 0.38 });
+    var accent = new THREE.MeshStandardMaterial({ color: 0x7A1F2B, emissive: 0x4E1119, emissiveIntensity: 0.25, metalness: 0.30, roughness: 0.65 });
 
     /* ---- key geometry ---- */
     var key = new THREE.Group();
@@ -78,14 +80,14 @@
     key.rotation.x = -0.12;
     scene.add(key);
 
-    /* ---- lights (cool studio so the matte blue-grey reads true) ---- */
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1f2a, 0.65));
-    var dir = new THREE.DirectionalLight(0xeef2ff, 1.10);
+    /* ---- lights (warm studio so the gold reads as metal, not paint) ---- */
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x2a1a1d, 0.65));
+    var dir = new THREE.DirectionalLight(0xfff6e8, 1.10);
     dir.position.set(3, 5, 4);
     scene.add(dir);
-    var pBlue  = new THREE.PointLight(0x2563eb, 0.85, 40); pBlue.position.set(-4,  1,  3); scene.add(pBlue);
-    var pWhite = new THREE.PointLight(0xffffff, 0.55, 40); pWhite.position.set( 4, -2,  2); scene.add(pWhite);
-    var pSteel = new THREE.PointLight(0x9aa7b8, 0.50, 40); pSteel.position.set( 2,  3, -3); scene.add(pSteel);
+    var pMaroon = new THREE.PointLight(0x7A1F2B, 0.85, 40); pMaroon.position.set(-4,  1,  3); scene.add(pMaroon);
+    var pWhite  = new THREE.PointLight(0xffffff, 0.55, 40); pWhite.position.set( 4, -2,  2); scene.add(pWhite);
+    var pGold   = new THREE.PointLight(0xC9A227, 0.50, 40); pGold.position.set( 2,  3, -3); scene.add(pGold);
 
     /* ---- resize ----
        Size to the canvas's own box (not the stage). On desktop the canvas is

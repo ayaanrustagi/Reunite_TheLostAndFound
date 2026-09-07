@@ -1,27 +1,45 @@
 :root {
-    --bg-color: #f4f5f7;
-    --bg-color-rgb: 244, 245, 247;
-    --text-color: #0f1419;
-    --accent-color: #1d4ed8;
-    --accent-deep: #1e3a8a;
-    --accent-rgb: 29, 78, 216;
-    --border-color: #e5e7eb;
+    /* Rouse High School (Leander ISD) colours: maroon, gold and black.
+       Maroon carries the interface, black carries the type, and gold is
+       ornament -- see the note below for why gold is never allowed to be
+       the colour of a word. */
+    --bg-color: #F5F4F3;
+    --bg-color-rgb: 245, 244, 243;
+    --text-color: #0B0B0C;
+    --accent-color: #7A1F2B;
+    --accent-deep: #4E1119;
+    --accent-rgb: 122, 31, 43;
+
+    /* #C9A227 on white measures about 2.4:1, which fails WCAG AA for text at
+       any size, so school gold is restricted to rules, borders, metal in the
+       3D scene and glows. --gold-text (about 4.9:1 on white) is the one to
+       use when gold has to carry words. */
+    --gold: #C9A227;
+    --gold-text: #8A6D1F;
+    --gold-soft: rgba(201, 162, 39, 0.28);
+
+    --border-color: #E4E1DE;
+
+    /* Boundary of an interactive control -- input, chip, drop zone. WCAG
+       1.4.11 wants 3:1 for those, which --border-color does not meet; it is
+       for decorative rules only. */
+    --border-strong: #8A8480;
     --panel-bg: #ffffff;
     --panel-bg-rgb: 255, 255, 255;
-    --muted-text: #454545;
-    --ink-2: #3a4250;
-    --ink-3: #4b5563;
+    --muted-text: #3F3D3C;
+    --ink-2: #2B2A2C;
+    --ink-3: #4B4846;
     --font-main: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: var(--font-main);
     --font-display: 'Bricolage Grotesque', sans-serif;
     --font-emoji: -apple-system, BlinkMacSystemFont, sans-serif;
     --glow-opacity: 0.15;
-    --accent-glow: rgba(29, 78, 216, 0.35);
+    --accent-glow: rgba(122, 31, 43, 0.35);
 
     /* Supporting palette (matches hero) */
-    --c-green: #15803d;
-    --c-orange: #c2410c;
-    --c-pink: #be185d;
+    --c-green: #14663A;
+    --c-orange: #A8480F;
+    --c-pink: #8A6D1F;
 
     /* New UI Tokens */
     --radius-lg: 24px;
@@ -216,7 +234,7 @@ button.persistent-trigger {
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--accent-color);
-    background: rgba(0, 78, 204, 0.1);
+    background: rgba(122, 31, 43, 0.1);
     padding: 0.25rem 0.75rem;
     border-radius: 12px;
 }
@@ -242,7 +260,7 @@ button.persistent-trigger {
 /* Keyboard focus ring — visible on Tab, hidden on mouse click.
    Uses !important to restore visibility where other rules suppress outline. */
 :focus-visible {
-    outline: 3px solid var(--accent-color, #2563EB) !important;
+    outline: 3px solid var(--accent-color, #7A1F2B) !important;
     outline-offset: 3px !important;
     border-radius: 4px !important;
 }
