@@ -676,7 +676,7 @@ async function renderAdmin() {
     if (pendingEl) pendingEl.innerHTML = pending.length ? pending.map(i => `
         <div class="list-item clickable" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); this.click(); }" onclick="openAdminDetailModal('report', '${i.id}')">
             <div style="display: flex; align-items: center; gap: 1rem;">
-              ${i.image ? `<img src="${i.image}" class="admin-thumb" alt="Item">` : '<div class="admin-thumb admin-thumb-missing" style="background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #7A1F2B; border: 1px dashed #7A1F2B;">?</div>'}
+              ${i.image ? `<img src="${i.image}" class="admin-thumb" alt="Item">` : '<div class="admin-thumb admin-thumb-missing" style="background: #F6E9EB; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #7A1F2B; border: 1px dashed #7A1F2B;">?</div>'}
               <div class="item-info">
                 <div class="ref-code">REF: ${i.id.substring(5, 13).toUpperCase()}</div>
                 <strong>${i.title}</strong>
@@ -697,7 +697,7 @@ async function renderAdmin() {
         return `
             <div class="list-item clickable" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); this.click(); }" onclick="openAdminDetailModal('claim', '${c.id}')">
                 <div style="display: flex; align-items: center; gap: 1rem; flex: 1; min-width: 0;">
-                  ${c.image ? `<img src="${c.image}" class="admin-thumb" alt="Proof">` : `<div class="admin-thumb admin-thumb-missing" style="background: #e0f2fe; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #7A1F2B; border: 1px dashed #7A1F2B;">?</div>`}
+                  ${c.image ? `<img src="${c.image}" class="admin-thumb" alt="Proof">` : `<div class="admin-thumb admin-thumb-missing" style="background: #F6E9EB; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; color: #7A1F2B; border: 1px dashed #7A1F2B;">?</div>`}
                   <div class="item-info">
                     <div class="ref-code">CLAIM BY: ${c.claimant_name.toUpperCase()}</div>
                     <strong>${item?.title || 'Unknown Item'}</strong>
