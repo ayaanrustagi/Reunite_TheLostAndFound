@@ -8,7 +8,6 @@
   <meta name="description"
     content="Sign in or create your Reunite account to report found items, claim lost belongings, and access AI-powered matching.">
   <!-- Standard Favicon -->
-  <link rel="icon" type="image/svg+xml" href="/assets/rouse-mark.svg">
   <link rel="icon" type="image/png" href="/assets/favicon.png" sizes="64x64">
 
   <!-- For iOS devices specifically -->
@@ -45,7 +44,7 @@
   <!-- Minimal top bar -->
   <header class="auth-topbar">
     <a class="auth-brand" href="index.html" aria-label="Go to Home Page">
-      <img src="assets/rouse-mark.svg" alt="" class="auth-brand-img">
+      <img src="assets/rouse-logo.png" alt="" class="auth-brand-img">
       <span class="auth-brand-text">REUNITE</span>
     </a>
     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -129,7 +128,7 @@
       </a>
       <div class="dock-divider"></div>
       <a href="index.html" class="dock-logo" aria-label="Home">
-        <img src="assets/rouse-mark.svg" alt="" class="logo-img-compact">
+        <img src="assets/rouse-logo.png" alt="" class="logo-img-compact">
         <span class="logo-text-compact">REUNITE</span>
       </a>
     </div>
@@ -142,7 +141,7 @@
       <div class="auth-logo-section" data-reveal>
         <div class="logo-orb">
           <span class="orb-ring" aria-hidden="true"></span>
-          <img src="assets/rouse-mark.svg" alt="Rouse" class="auth-logo-img">
+          <img src="assets/rouse-logo.png" alt="Rouse" class="auth-logo-img">
         </div>
       </div>
 
@@ -282,7 +281,7 @@
 
         <p class="sources-note">All application code, UI, branding, and the on-device d-hash / Levenshtein matching
           logic are original work by the development team (Ayaan Rustagi, Sree Kondapalli, Tushaar Singh). Third-party
-          libraries used to build REUNITE are credited below.</p>
+          libraries and the Groq / Llama&nbsp;4 Scout AI service used by the Accurate match mode are credited below.</p>
 
         <h4>Fonts</h4>
         <table class="sources-table">
@@ -293,6 +292,14 @@
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td><a href="https://groq.com/" target="_blank" rel="noopener">Groq API</a></td>
+              <td>Low-latency inference for Accurate match mode</td>
+            </tr>
+            <tr>
+              <td>Llama&nbsp;4 Scout (Meta AI)</td>
+              <td>Multimodal model comparing lost-item photos against inventory; Llama&nbsp;4 Community License</td>
+            </tr>
             <tr>
               <td><a href="https://fonts.google.com/specimen/Inter" target="_blank" rel="noopener">Inter</a> (Google
                 Fonts)</td>

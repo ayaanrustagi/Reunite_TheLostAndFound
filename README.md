@@ -44,12 +44,13 @@ We moved away from generic templates to build a custom, cohesive design system t
 
 ## System Architecture Diagram
 
-Below is the conceptual flow showing how the frontend, backend gateway, and local database fallback interact.
+Below is the conceptual flow showing how the frontend, backend gateway, local database fallback, and AI models interact.
 
 ```mermaid
 graph TD
     Client[Client Browser] -->|REST API HTTPS| Express[Express API Gateway]
-    Client -->|Visual Match: Client-Side Hash / Color Scoring| Client
+    Client -->|1. Fast Match: Client-Side Hash / Color Scoring| Client
+    Express -->|2. Accurate Match: Candidate Visual Search| Llama[Llama 4 Scout Multimodal API]
     Express -->|Data Persistence Operations| Mongoose[Mongoose ODM]
     Mongoose -->|Primary Store| MongoDB[(MongoDB Database)]
     Mongoose -->|Embedded Fallback| InMemory[(In-Memory DB Server)]
@@ -60,8 +61,10 @@ graph TD
 
 ## Key Technical Features
 
-### 1. On-Device Visual Search
-The **Find Items** page matches photos without sending them anywhere. A custom-built Difference Hashing algorithm (`src/core/utils.js`) converts images into structural hashes and compares them using Hamming distance combined with dominant-color average scoring. It runs entirely in the browser, so a photo of a lost item never leaves the device.
+### 1. Two-Tier Visual Search
+REUNITE offers two distinct matching modes on the **Find Items** page:
+*   **Fast (On-Device d-Hash)**: A custom-built Difference Hashing algorithm (`src/core/utils.js`) converts images into structural hashes and compares them using Hamming distance combined with dominant-color average scoring. Runs 100% locally in the browser with zero network footprint.
+*   **Accurate (AI-Powered)**: Sends the photo and candidate inventory items to the **Groq API** running **Llama 4 Scout (multimodal)** for same-item visual comparisons. It automatically degrades gracefully to Fast mode if no API key is configured or the service is unreachable.
 
 ### 2. Fuzzy Text & Location Filtering
 *   **Levenshtein Distance**: Real-time fuzzy matching accounts for typos in item titles (e.g., "Iphone" matching "iPhone").
@@ -156,6 +159,8 @@ Reunite/
    MONGO_URI="your_mongodb_connection_string"
    ADMIN_SECRET="your_custom_admin_access_code"
    EMAILJS_PUBLIC_KEY="your_emailjs_public_key"
+   GROQ_API_KEY="your_groq_api_key"
+   MATCH_MAX_CANDIDATES=8
    ```
 4. Start the server:
    ```bash
