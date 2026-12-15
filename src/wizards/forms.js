@@ -140,17 +140,6 @@ async function handleReportSubmit(e) {
     const success = await apiUpsert('items', newItem);
 
     if (success) {
-        // PROACTIVE MATCH ALERTS
-        if (type === 'found' && window.items) {
-            const lostItems = window.items.filter(i => i.type === 'lost' && i.status !== 'deleted');
-            const matches = lostItems.filter(i => i.category === category && i.contact_email);
-            for (const match of matches) {
-                const subject = "Match Alert: Your Lost Item May Have Been Found!";
-                const message = `Great news! Someone just reported finding a ${title} in the ${category} category near ${location || 'campus'}. Please check the REUNITE "Claim Item" page to see if this matches the item you reported lost.`;
-                sendEmailUpdate(match.contact_email, match.contact_name, subject, message, title).catch(e => console.error("Proactive Match Email Failed", e));
-            }
-        }
-
         showSuccess('REPORT LOGGED SUCCESSFULLY');
 
         window.items.unshift(newItem);
@@ -286,15 +275,7 @@ async function handleClaimSubmit(e) {
 
 
         const item = window.items.find(i => i.id === newClaim.item_id);
-        if (item && item.contact_email) {
-            sendEmailUpdate(
-                item.contact_email,
-                item.contact_name,
-                "New Claim Submitted",
-                `A claim has been submitted for your item "${item.title}". Please log in to the portal to review the claim details.`,
-                item.title
-            );
-        }
+        // The server emails whoever reported the item.
 
 
         sendEmailUpdate(
@@ -692,14 +673,22 @@ window.approveClaim = approveClaim;
 
 async function deleteItem(id) {
     if (!confirm("PERMANENTLY DELETE THIS ITEM FROM DATABASE?")) return;
-    await apiDelete('items', id);
+    try {
+        await apiDelete('items', id);
+    } catch (err) {
+        if (window.showError) window.showError(err.message);
+    }
     await apiSync();
 }
 window.deleteItem = deleteItem;
 
 async function deleteClaim(id) {
     if (!confirm("PERMANENTLY DELETE THIS CLAIM RECORD?")) return;
-    await apiDelete('claims', id);
+    try {
+        await apiDelete('claims', id);
+    } catch (err) {
+        if (window.showError) window.showError(err.message);
+    }
     await apiSync();
 }
 window.deleteClaim = deleteClaim;
@@ -770,7 +759,7 @@ async function withdrawClaim(id) {
         if (window.showSuccess) window.showSuccess('CLAIM SUCCESSFULLY WITHDRAWN');
     } catch (err) {
         if (window.hideLoading) window.hideLoading();
-        if (window.showError) window.showError('Failed to withdraw claim');
+        if (window.showError) window.showError(err.message || 'Failed to withdraw claim');
     }
 }
 window.withdrawClaim = withdrawClaim;

@@ -1,91 +1,73 @@
 /**
  * @file messageController.js
- * @description Controller handling message sending and fetching.
- * Restricts user message querying to owner-only or admin-level access for system-inbox verification.
+ * @description In-app messages to staff or to whoever reported an item.
+ * The sender never learns the reporter's address: the server looks it up.
  * @authors Ayaan Rustagi, Sree Kondapalli, Tushaar Singh
  */
 
-const connectDB = require('../db');
+const crypto = require('crypto');
 const Message = require('../models/Message');
-const User = require('../models/User');
+const Item = require('../models/Item');
+const mailer = require('../utils/mailer');
 const { logAudit } = require('../utils/auditLogger');
+const { cleanText, cleanEmail, isId } = require('../utils/validate');
+const { messageView, hasTrustedEmail, isPublicItem } = require('../utils/serialize');
 
-/**
- * Retrieve messages for the current user.
- * Authorizes the query: users can only fetch their own messages, while admins can access
- * messages sent to the admin email ('admin@reunite.com').
- * 
- * @param {Object} req - Express request object containing query params 'email' and 'requester_id' (or header 'x-user-id')
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
+const STAFF_INBOX = 'admin@reunite.com'; // a label for the shared inbox, never emailed
+
+/** Returns the caller's own messages, or the shared staff inbox for staff who ask for it. */
 exports.getMyMessages = async (req, res) => {
-    try {
-        await connectDB();
-        const { email } = req.query;
-        const requester_id = req.headers['x-user-id'] || req.query.requester_id;
+    const { user } = req;
+    const wantsStaffInbox = req.query.email === STAFF_INBOX;
+    if (wantsStaffInbox && user.role !== 'admin') return res.status(403).json({ error: 'Staff only.' });
 
-        if (!email) return res.status(400).json({ error: 'Email parameter is required.' });
-        if (!requester_id) return res.status(401).json({ error: 'Authentication required.' });
+    const mine = [{ recipient_id: user._id }];
+    if (hasTrustedEmail(user)) mine.push({ recipient_email: user.email, recipient_id: null });
 
-        // Verify that the requester ID matches the email being queried, or is an admin querying system messages
-        const user = await User.findOne({ _id: requester_id }).lean();
-        const isAuthorized = user && (user.email === email || (user.role === 'admin' && email === 'admin@reunite.com'));
-        if (!isAuthorized) {
-            return res.status(403).json({ error: 'Unauthorized access to messages.' });
-        }
-
-        const messages = await Message.find({ recipient_email: email }).sort({ created_at: -1 }).lean();
-        const mappedMessages = messages.map(m => ({ ...m, id: m._id }));
-        res.json(mappedMessages);
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to retrieve messages.' });
-    }
+    const messages = await Message.find(wantsStaffInbox ? { recipient_email: STAFF_INBOX } : { $or: mine })
+        .collation({ locale: 'en', strength: 2 })
+        .sort({ created_at: -1 })
+        .lean();
+    res.json(messages.map(messageView));
 };
 
-/**
- * Create or send a message (upsert).
- * Logs the MESSAGE_SEND action in the system audit logs.
- * 
- * @param {Object} req - Express request object containing message body
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
 exports.createMessage = async (req, res) => {
-    try {
-        await connectDB();
-        const msgData = req.body;
-        const id = msgData.id || msgData._id;
+    const { body, user } = req;
+    const item = isId(body.item_id) ? await Item.findById(body.item_id).lean() : null;
+    const reporterEmail = item && isPublicItem(item) ? cleanEmail(item.contact_email || item.finder_email) : '';
+    const toReporter = body.recipient === 'reporter' && Boolean(reporterEmail);
 
-        if (!id) return res.status(400).json({ error: 'ID is required.' });
-
-        const updateData = { ...msgData, _id: id };
-        delete updateData.id;
-
-        const created = await Message.findOneAndUpdate(
-            { _id: id },
-            updateData,
-            { upsert: true, returnDocument: 'after', lean: true, setDefaultsOnInsert: true }
-        );
-
-        // Audit Log
-        const requester = msgData._requester || { id: 'system', email: msgData.sender_email || 'system' };
-
-        await logAudit({
-            userId: requester.id,
-            userEmail: requester.email,
-            action: 'MESSAGE_SEND',
-            resourceType: 'Message',
-            resourceId: id,
-            details: {
-                item_id: created.item_id,
-                recipient_email: created.recipient_email
-            }
-        });
-
-        res.json({ ...created, id: created._id });
-    } catch (err) {
-        res.status(400).json({ error: 'Failed to send message.' });
+    const message = {
+        _id: `msg_${crypto.randomUUID()}`,
+        item_id: item?._id || null,
+        item_title: item ? cleanText(item.title, 120) : 'General Inquiry',
+        sender_name: cleanText(body.sender_name, 80),
+        sender_email: cleanEmail(user?.email || body.sender_email),
+        recipient_id: toReporter ? item.owner_id || null : null,
+        recipient_email: toReporter ? reporterEmail : STAFF_INBOX,
+        message: cleanText(body.message, 2000),
+        created_at: new Date().toISOString()
+    };
+    if (!message.sender_name || !message.sender_email || !message.message) {
+        return res.status(400).json({ error: 'Your name, a valid email and a message are required.' });
     }
-};
 
+    await Message.create(message);
+    await logAudit({
+        userId: user?._id || 'guest',
+        userEmail: message.sender_email,
+        action: 'MESSAGE_SEND',
+        resourceType: 'Message',
+        resourceId: message._id,
+        details: { title: message.item_title }
+    });
+    if (toReporter) {
+        await mailer.send({
+            to: reporterEmail,
+            subject: `New message about "${message.item_title}"`,
+            text: `${message.sender_name} sent you a message on REUNITE about "${message.item_title}":\n\n` +
+                  `${message.message}\n\nSign in to your dashboard to read it.`
+        });
+    }
+    return res.status(201).json({ ok: true, id: message._id });
+};

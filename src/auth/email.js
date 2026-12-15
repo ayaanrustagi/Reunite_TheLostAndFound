@@ -6,7 +6,9 @@ async function sendEmailUpdate(to_email, to_name, subject, message, item_title) 
     if (!client) return;
 
 
-    const finalEmail = (to_email && to_email.includes('@')) ? to_email : "ayaanrustagi2010@gmail.com";
+    // No address means there is nobody to notify, so nothing is sent.
+    if (!to_email || !to_email.includes('@')) return;
+    const finalEmail = to_email;
 
     const templateParams = {
         to_email: finalEmail,

@@ -1,110 +1,98 @@
 /**
  * @file claimController.js
- * @description Controller handling item claims, including retrieval, creation, updates (upserting), and deletions.
- * Integrates audit logging for tracking claims lifecycle.
+ * @description Ownership claims on found items. A claim holds someone's name,
+ * email and proof of ownership, so only that person and staff can read it.
  * @authors Ayaan Rustagi, Sree Kondapalli, Tushaar Singh
  */
 
-const connectDB = require('../db');
 const Claim = require('../models/Claim');
+const Item = require('../models/Item');
+const mailer = require('../utils/mailer');
 const { logAudit } = require('../utils/auditLogger');
+const { cleanText, cleanEmail, cleanImage, isId } = require('../utils/validate');
+const { claimFor, ownsClaim, statusOf } = require('../utils/serialize');
 
-/**
- * Retrieve all claims sorted by creation date in descending order.
- * Maps MongoDB _id field to id for frontend API client compatibility.
- * 
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
+const STATUSES = new Set(['pending', 'under_review', 'approved', 'rejected']);
+
+const auditClaim = (req, action, claim) => logAudit({
+    userId: req.user?._id || 'guest',
+    userEmail: req.user?.email || 'guest',
+    action,
+    resourceType: 'Claim',
+    resourceId: claim._id,
+    details: { item_id: claim.item_id, status: claim.status }
+});
+
+/** Visitors get an empty list, users their own claims, staff all of them. */
 exports.getAllClaims = async (req, res) => {
-    try {
-        await connectDB();
-        const claims = await Claim.find({}).sort({ created_at: -1 }).lean();
-        const mappedClaims = claims.map(c => ({ ...c, id: c._id }));
-        res.json(mappedClaims);
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to retrieve claims.' });
-    }
+    if (!req.user) return res.json([]);
+    const claims = await Claim.find({}).sort({ created_at: -1 }).lean();
+    const isAdmin = req.user.role === 'admin';
+    const visible = claims.filter(claim => isId(claim._id) && (isAdmin || ownsClaim(req.user, claim)));
+    return res.json(visible.map(claim => claimFor(req.user, claim)));
 };
 
-/**
- * Create or update a claim (upsert).
- * Documents the claim state transition and logs the operation in the audit trail.
- * 
- * @param {Object} req - Express request object containing claim attributes
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
+/** Lets the person who reported the item know, without sharing who claimed it. */
+async function notifyReporter(item) {
+    await mailer.send({
+        to: cleanEmail(item.contact_email || item.finder_email),
+        subject: 'Someone claimed an item you reported',
+        text: `A claim was submitted for "${cleanText(item.title, 120)}". Staff will check it, so there is nothing you need to do.`
+    });
+}
+
 exports.upsertClaim = async (req, res) => {
-    try {
-        await connectDB();
-        const claimData = req.body;
-        const id = claimData.id || claimData._id;
+    const id = req.body.id || req.body._id;
+    if (!isId(id)) return res.status(400).json({ error: 'A valid ID is required.' });
 
-        if (!id) return res.status(400).json({ error: 'ID is required.' });
-
-        const updateData = { ...claimData, _id: id };
-        delete updateData.id;
-
-        const existing = await Claim.findById(id).lean();
-        const action = existing ? 'CLAIM_UPDATE' : 'CLAIM_CREATE';
-
+    if (await Claim.exists({ _id: id })) {
+        if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Only staff can change a claim.' });
+        if (!STATUSES.has(req.body.status)) return res.status(400).json({ error: 'Unknown claim status.' });
         const updated = await Claim.findOneAndUpdate(
-            { _id: id },
-            updateData,
-            { upsert: true, returnDocument: 'after', lean: true, setDefaultsOnInsert: true }
+            { _id: id }, { $set: { status: req.body.status } }, { returnDocument: 'after', lean: true }
         );
-
-        // Audit Log
-        const requester = claimData._requester || { id: claimData.created_by || 'system', email: claimData.claimer_email || 'system' };
-
-        await logAudit({
-            userId: requester.id,
-            userEmail: requester.email,
-            action: action,
-            resourceType: 'Claim',
-            resourceId: id,
-            details: {
-                item_id: updated.item_id,
-                status: updated.status
-            }
-        });
-
-        res.json({ ...updated, id: updated._id });
-    } catch (err) {
-        res.status(400).json({ error: 'Failed to save claim.' });
+        await auditClaim(req, 'CLAIM_UPDATE', updated);
+        return res.json(claimFor(req.user, updated));
     }
+
+    const item = isId(req.body.item_id) ? await Item.findById(req.body.item_id).lean() : null;
+    if (!item || statusOf(item) !== 'approved') {
+        return res.status(400).json({ error: 'That item is not available to claim.' });
+    }
+
+    const claim = {
+        _id: id,
+        item_id: item._id,
+        claimant_name: cleanText(req.body.claimant_name, 80),
+        claimant_email: cleanEmail(req.body.claimant_email),
+        message: cleanText(req.body.message, 2000),
+        image: cleanImage(req.body.image),
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        created_by: req.user?._id || 'guest',
+        owner_id: req.user?._id || null
+    };
+    if (!claim.claimant_name || !claim.claimant_email) {
+        return res.status(400).json({ error: 'Your name and a valid email are required.' });
+    }
+
+    const created = (await Claim.create(claim)).toObject();
+    await auditClaim(req, 'CLAIM_CREATE', created);
+    await notifyReporter(item);
+    return res.status(201).json(claimFor(req.user, created));
 };
 
-/**
- * Delete a claim by ID and record the removal action in the system audit logs.
- * 
- * @param {Object} req - Express request object with path param 'id'
- * @param {Object} res - Express response object
- * @returns {Promise<void>}
- */
+/** Staff can remove any claim. A student can withdraw their own until it is approved. */
 exports.deleteClaim = async (req, res) => {
-    try {
-        await connectDB();
-        const { id } = req.params;
-        const { requester_id, requester_email } = req.query;
-
-        await Claim.deleteOne({ _id: id });
-
-        await logAudit({
-            userId: requester_id || 'system',
-            userEmail: requester_email || 'system',
-            action: 'CLAIM_DELETE',
-            resourceType: 'Claim',
-            resourceId: id,
-            details: {}
-        });
-
-        res.json({ message: 'Claim deleted successfully.' });
-    } catch (err) {
-        res.status(500).json({ error: 'Failed to delete claim.' });
+    const claim = isId(req.params.id) ? await Claim.findById(req.params.id).lean() : null;
+    const isAdmin = req.user.role === 'admin';
+    // Same reply for "missing" and "not yours", so claim IDs cannot be probed.
+    if (!claim || (!isAdmin && !ownsClaim(req.user, claim))) return res.status(404).json({ error: 'Claim not found.' });
+    if (!isAdmin && statusOf(claim) === 'approved') {
+        return res.status(409).json({ error: 'This claim is already approved. Please contact the office.' });
     }
-};
 
-   
+    await Claim.deleteOne({ _id: claim._id });
+    await auditClaim(req, 'CLAIM_DELETE', claim);
+    return res.json({ message: 'Claim deleted successfully.' });
+};

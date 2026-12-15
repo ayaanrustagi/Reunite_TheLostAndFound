@@ -147,14 +147,14 @@
 
       <div class="auth-header">
         <h1 id="authTitle" data-reveal>Sign in with Reunite Account</h1>
-        <p class="auth-sub" data-reveal>One account for reports, claims and AI matches.</p>
+        <p class="auth-sub" data-reveal>One account for your reports, claims and messages.</p>
       </div>
 
       <!-- Login Methods Tabs -->
       <div id="loginMethods" class="auth-tabs" data-reveal>
         <button id="tabPassword" class="auth-tab active" type="button"
           onclick="setLoginMethod('password')">Password</button>
-        <button id="tabOTP" class="auth-tab" type="button" onclick="setLoginMethod('otp')">Email code</button>
+        <button id="tabOTP" class="auth-tab hidden" type="button" onclick="setLoginMethod('otp')">Email code</button>
       </div>
 
       <div class="auth-form-container">
@@ -241,9 +241,6 @@
   </main>
 
 
-  <!-- EmailJS client -->
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-
   <!-- GSAP for micro-interactions -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 
@@ -253,7 +250,6 @@
   <script src="src/core/state.js"></script>
   <script src="src/core/utils.js"></script>
   <script src="src/ui/ui.js"></script>
-  <script src="src/auth/email.js"></script>
 
   <!-- API Client -->
   <script src="src/core/api-client.js"></script>

@@ -1,8 +1,11 @@
 const express = require('express');
-const router = express.Router();
-const messageController = require('../controllers/messageController');
+const messages = require('../controllers/messageController');
+const { requireUser } = require('../middleware/auth');
+const { limitByIp, MINUTE } = require('../utils/throttle');
 
-router.get('/', messageController.getMyMessages);
-router.post('/', messageController.createMessage);
+const router = express.Router();
+
+router.get('/', requireUser, messages.getMyMessages);
+router.post('/', limitByIp('messages', 100, 60 * MINUTE), messages.createMessage);
 
 module.exports = router;

@@ -1,10 +1,27 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "framework": null,
+    "redirects": [
+        { "source": "/(backend|esp32|test|node_modules)/:path*", "destination": "/", "permanent": false },
+        { "source": "/(server|migrate|match|matchController|geminiVision).js", "destination": "/", "permanent": false }
+    ],
     "rewrites": [
         {
             "source": "/api/(.*)",
             "destination": "/api"
+        }
+    ],
+    "headers": [
+        {
+            "source": "/(.*)",
+            "headers": [
+                {
+                    "key": "Content-Security-Policy",
+                    "value": "frame-ancestors 'self' https://sites.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'"
+                },
+                { "key": "X-Content-Type-Options", "value": "nosniff" },
+                { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+            ]
         }
     ]
 }

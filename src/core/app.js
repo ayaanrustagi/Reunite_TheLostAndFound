@@ -16,6 +16,31 @@ function loadSession() {
     }
 }
 
+/**
+ * The copy in localStorage only lets the page draw the right menu at once. This
+ * asks the server who is really signed in and corrects the page if they differ.
+ */
+async function verifySession() {
+    try {
+        window.currentUser = await window.apiGetMe();
+        localStorage.setItem(window.LS_KEYS.session, JSON.stringify(window.currentUser));
+    } catch (err) {
+        if (err.status !== 401) return; // offline or server trouble: leave things as they are
+        const wasSignedIn = Boolean(window.currentUser);
+        localStorage.removeItem(window.LS_KEYS.session);
+        window.currentUser = null;
+        const section = window.location.hash.replace('#', '');
+        if (wasSignedIn && (section === 'dashboard' || section === 'admin')) window.navigateToSection('hero');
+    }
+    if (window.updateAuthUI) window.updateAuthUI();
+}
+
+/** Shows controls that need an optional service only when that service is set up. */
+async function applyOptionalFeatures() {
+    const { aiMatch } = await window.apiRequest('/config').catch(() => ({ aiMatch: false }));
+    document.querySelectorAll('[data-needs-ai]').forEach(el => { el.hidden = !aiMatch; });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // kick things off
     (function initMobileMenu() {
@@ -61,7 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
         window.emailjs.init(window.EMAILJS_PUBLIC_KEY);
     }
 
-    if (window.apiSync) window.apiSync();
+    verifySession().then(() => window.apiSync && window.apiSync());
+    applyOptionalFeatures();
 
     const hash = window.location.hash.replace('#', '');
     if (hash) {

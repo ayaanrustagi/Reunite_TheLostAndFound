@@ -1,8 +1,10 @@
 const express = require('express');
-const router = express.Router();
-const sensorController = require('../controllers/sensorController');
+const sensors = require('../controllers/sensorController');
+const { requireAdmin } = require('../middleware/auth');
 
-router.get('/box-status', sensorController.getBoxStatus);
-router.post('/box-status', sensorController.postBoxStatus);
+const router = express.Router();
+
+router.get('/box-status', requireAdmin, sensors.getBoxStatus);
+router.post('/box-status', sensors.requireSensorKey, sensors.postBoxStatus);
 
 module.exports = router;

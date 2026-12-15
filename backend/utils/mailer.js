@@ -1,57 +1,76 @@
-// Server-side email alerts for the lost-and-found box sensor.
-//
-// Uses Gmail SMTP via an App Password (free, no third-party signup needed).
-// Mirrors the rest of the app's graceful-degradation philosophy (see Groq
-// AI match mode and the Mongo → in-memory fallback in backend/db.js):
-// if email isn't configured, the alert is logged to the console instead of
-// crashing the request.
-//
-// Required .env vars (all optional — alerting just no-ops if missing):
-//   ALERT_EMAIL_USER       Gmail address to send FROM
-//   ALERT_EMAIL_APP_PASS   Gmail App Password (NOT your regular password —
-//                           generate one at https://myaccount.google.com/apppasswords)
-//   ALERT_EMAIL_TO         Address to send the "box is full" alert TO
+/**
+ * @file mailer.js
+ * @description Server-side email: sign-in codes, claim notices and box alerts.
+ *
+ * Sends through Gmail with an App Password. If email is not configured the app
+ * still runs: alerts are logged and email sign-in is switched off.
+ *
+ * Environment variables (all optional):
+ *   ALERT_EMAIL_USER      Gmail address to send from
+ *   ALERT_EMAIL_APP_PASS  Gmail App Password (not the account password)
+ *   ALERT_EMAIL_TO        Where "box is full" alerts go
+ * @authors Ayaan Rustagi, Sree Kondapalli, Tushaar Singh
+ */
 
-let nodemailer;
-try {
-    nodemailer = require('nodemailer');
-} catch {
-    nodemailer = null;
-}
+const nodemailer = require('nodemailer');
+
+const READY_CACHE_MS = 10 * 60 * 1000;
+const FAILED_CACHE_MS = 60 * 1000;
+
+let transporter = null;
+let readiness = { ok: false, until: 0 };
 
 function getTransporter() {
-    if (!nodemailer) return null;
     const { ALERT_EMAIL_USER, ALERT_EMAIL_APP_PASS } = process.env;
     if (!ALERT_EMAIL_USER || !ALERT_EMAIL_APP_PASS) return null;
 
-    return nodemailer.createTransport({
+    transporter ??= nodemailer.createTransport({
         service: 'gmail',
-        auth: { user: ALERT_EMAIL_USER, pass: ALERT_EMAIL_APP_PASS }
+        auth: { user: ALERT_EMAIL_USER, pass: ALERT_EMAIL_APP_PASS },
+        connectionTimeout: 8000
     });
+    return transporter;
+}
+
+/** True when the mail account is configured and Gmail accepts the login. */
+async function isReady() {
+    if (Date.now() < readiness.until) return readiness.ok;
+
+    const mail = getTransporter();
+    let ok = false;
+    if (mail) {
+        try {
+            ok = await mail.verify();
+        } catch (err) {
+            console.error('[MAIL] Login check failed:', err.message);
+        }
+    }
+    readiness = { ok, until: Date.now() + (ok ? READY_CACHE_MS : FAILED_CACHE_MS) };
+    return ok;
+}
+
+/** Sends one plain-text email. Returns false instead of throwing. */
+async function send({ to, subject, text }) {
+    const mail = getTransporter();
+    if (!mail || !to) return false;
+    try {
+        await mail.sendMail({ from: `REUNITE <${process.env.ALERT_EMAIL_USER}>`, to, subject, text });
+        return true;
+    } catch (err) {
+        console.error('[MAIL] Send failed:', err.message);
+        return false;
+    }
 }
 
 async function sendBoxFullAlert({ deviceId, fillPercent, location }) {
-    const transporter = getTransporter();
-    const to = process.env.ALERT_EMAIL_TO;
-
-    if (!transporter || !to) {
-        console.log(`[ALERT] (email not configured) Box "${deviceId}" is at ${fillPercent}% — would have emailed ${to || '(no recipient set)'}`);
-        return { sent: false, reason: 'email not configured' };
-    }
-
-    try {
-        await transporter.sendMail({
-            from: process.env.ALERT_EMAIL_USER,
-            to,
-            subject: `REUNITE: Lost & Found box "${deviceId}" needs emptying`,
-            text: `Box "${deviceId}"${location ? ` (${location})` : ''} is at ${fillPercent}% capacity.\n\nLog in to the REUNITE admin dashboard to confirm and clear it.`
-        });
-        console.log(`[ALERT] Email sent to ${to} for box "${deviceId}" at ${fillPercent}%`);
-        return { sent: true };
-    } catch (err) {
-        console.error('[ALERT] Failed to send box-full email:', err.message);
-        return { sent: false, reason: err.message };
-    }
+    const sent = await module.exports.send({
+        to: process.env.ALERT_EMAIL_TO,
+        subject: `REUNITE: Lost & Found box "${deviceId}" needs emptying`,
+        text: `Box "${deviceId}"${location ? ` (${location})` : ''} is at ${fillPercent}% capacity.\n\n` +
+              'Log in to the REUNITE admin dashboard to confirm and clear it.'
+    });
+    if (!sent) console.log(`[ALERT] Box "${deviceId}" is at ${fillPercent}% (no email sent)`);
+    return { sent };
 }
 
-module.exports = { sendBoxFullAlert };
+module.exports = { isReady, send, sendBoxFullAlert };

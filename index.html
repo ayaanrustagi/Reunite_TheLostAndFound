@@ -384,7 +384,7 @@
             Upload photo
             <input type="file" id="findItemPhoto" accept="image/*" onchange="previewFileFind()">
           </label>
-          <div class="fp-match-mode" role="radiogroup" aria-label="Matching mode">
+          <div class="fp-match-mode" role="radiogroup" aria-label="Matching mode" data-needs-ai hidden>
             <button type="button" class="fp-mode active" data-mode="fast" data-action="setMatchMode('fast')"
               title="This is fast and instant">
               <span class="fp-mode-title">DHash</span>
@@ -710,7 +710,7 @@
                     style="padding-bottom: 2.5rem;"
                     oninput="document.getElementById('itemDescription').value=this.value"></textarea>
                   <div class="rw-ai-desc-container">
-                    <button type="button" id="rwAiDescBtn" class="rw-btn-ai-desc"
+                    <button type="button" id="rwAiDescBtn" class="rw-btn-ai-desc" data-needs-ai hidden
                       title="Generate description from photo">
                       Auto-describe
                     </button>
@@ -975,7 +975,7 @@
 
       <!-- Hidden legacy form — existing JS (handleClaimSubmit, validateClaimForm) reads these IDs -->
       <form id="claimForm" class="hidden" aria-hidden="true" novalidate>
-        <select id="claimItemId" aria-label="Select item"></select>
+        <input type="hidden" id="claimItemId">
         <input type="text" id="claimName" aria-label="Claimant name" autocomplete="name">
         <input type="email" id="claimEmail" aria-label="Claimant email" autocomplete="email">
         <textarea id="claimMessage" aria-label="Claim proof"></textarea>

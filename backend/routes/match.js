@@ -12,6 +12,10 @@ const express = require('express');
 const router = express.Router();
 const connectDB = require('../db');
 const Item = require('../models/Item');
+const { limitByIp, MINUTE } = require('../utils/throttle');
+
+// Each call sends a photo to a paid outside service, so it is capped.
+const aiLimit = limitByIp('ai', 60, 60 * MINUTE);
 
 const GROQ_URL   = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
@@ -19,7 +23,7 @@ const GROQ_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
 // silent misses but a slower/pricier request. Override with MATCH_MAX_CANDIDATES.
 const MAX_CANDIDATES = Math.max(1, parseInt(process.env.MATCH_MAX_CANDIDATES, 10) || 8);
 
-router.post('/ai', async (req, res) => {
+router.post('/ai', aiLimit, async (req, res) => {
   try {
     if (!process.env.GROQ_API_KEY) {
       return res.status(503).json({
@@ -96,15 +100,15 @@ router.post('/ai', async (req, res) => {
     });
 
     if (!groqRes.ok) {
-      const errText = await groqRes.text().catch(() => '');
-      return res.status(502).json({ error: 'Groq error', detail: errText.slice(0, 500) });
+      console.error('Groq error', groqRes.status, (await groqRes.text().catch(() => '')).slice(0, 500));
+      return res.status(502).json({ error: 'The AI service returned an error.' });
     }
 
     const data = await groqRes.json();
     const raw  = data?.choices?.[0]?.message?.content || '{}';
     let parsed;
     try { parsed = JSON.parse(raw); }
-    catch { return res.status(502).json({ error: 'Model returned non-JSON', raw }); }
+    catch { return res.status(502).json({ error: 'The AI service returned an unreadable answer.' }); }
 
     const limit = Math.max(1, Math.min(parseInt(topN, 10) || 3, candidates.length));
     const matches = (parsed.matches || [])
@@ -128,11 +132,11 @@ router.post('/ai', async (req, res) => {
     res.json({ matches, model: GROQ_MODEL });
   } catch (err) {
     console.error('match/ai error', err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'AI request failed.' });
   }
 });
 
-router.post('/describe', async (req, res) => {
+router.post('/describe', aiLimit, async (req, res) => {
   try {
     if (!process.env.GROQ_API_KEY) {
       return res.status(503).json({
@@ -171,8 +175,8 @@ router.post('/describe', async (req, res) => {
     });
 
     if (!groqRes.ok) {
-      const errText = await groqRes.text().catch(() => '');
-      return res.status(502).json({ error: 'Groq error', detail: errText.slice(0, 500) });
+      console.error('Groq error', groqRes.status, (await groqRes.text().catch(() => '')).slice(0, 500));
+      return res.status(502).json({ error: 'The AI service returned an error.' });
     }
 
     const data = await groqRes.json();
@@ -181,7 +185,7 @@ router.post('/describe', async (req, res) => {
     res.json({ description });
   } catch (err) {
     console.error('match/describe error', err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'AI request failed.' });
   }
 });
 

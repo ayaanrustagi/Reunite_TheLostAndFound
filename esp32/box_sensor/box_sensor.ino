@@ -47,6 +47,7 @@
 const char* WIFI_SSID     = "YOUR_WIFI_NAME";
 const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
 const char* SERVER_URL    = "https://thereunite.vercel.app/api/sensors/box-status";
+const char* SENSOR_KEY    = "YOUR_SENSOR_KEY"; // must match SENSOR_KEY on the server
 const char* DEVICE_ID     = "campcamp-box1";
 
 // Measure this by hand: distance in mm from the sensor (mounted at the
@@ -132,6 +133,7 @@ void reportFillLevel(float fillPercent) {
     HTTPClient http;
     http.begin(SERVER_URL);
     http.addHeader("Content-Type", "application/json");
+    http.addHeader("X-Sensor-Key", SENSOR_KEY);
 
     String payload = String("{\"deviceId\":\"") + DEVICE_ID +
                       "\",\"fillPercent\":" + String(fillPercent, 1) + "}";

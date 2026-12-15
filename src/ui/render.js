@@ -393,23 +393,6 @@ function toggleClaimedItems() {
 window.toggleClaimedItems = toggleClaimedItems;
 
 /**
- * Populates options inside the Claim Wizard's select dropdown.
- * 
- * @function renderClaimSelect
- * @returns {void}
- */
-function renderClaimSelect() {
-    const select = document.getElementById('claimItemId');
-    if (!select) return;
-    const approved = window.items.filter(i => i.status === 'approved');
-    select.innerHTML = approved.map(i => `<option value="${i.id}">${i.title} (${i.location})</option>`).join('');
-
-    const pre = sessionStorage.getItem('reunite_selected_id');
-    if (pre) select.value = pre;
-}
-window.renderClaimSelect = renderClaimSelect;
-
-/**
  * Compiles user reports, message inboxes, and interactive claim trackers inside the student dashboard view.
  * 
  * @async
@@ -431,8 +414,8 @@ async function renderDashboard() {
     const messagesEl = document.getElementById('myMessages');
     const messageCountEl = document.getElementById('messageCount');
 
-    const myReports = window.items.filter(i => i.contact_email === window.currentUser.email || i.finder_email === window.currentUser.email);
-    const myClaims = window.claims.filter(c => c.claimant_email === window.currentUser.email || c.claimer_email === window.currentUser.email);
+    const myReports = window.items.filter(i => i.mine);
+    const myClaims = window.claims.filter(c => c.mine);
 
     if (userNameEl) userNameEl.textContent = window.currentUser.full_name || window.currentUser.name || "User";
     if (countActiveReportsEl) countActiveReportsEl.textContent = myReports.length;

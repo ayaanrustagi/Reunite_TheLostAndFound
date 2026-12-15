@@ -1,7 +1,6 @@
 // app settings
 window.DEMO_MODE = false;
 
-window.ADMIN_ACCESS_CODE = "FBLA2025";
 window.EMAILJS_SERVICE_ID = "service_gpf5o4g";
 window.EMAILJS_TEMPLATE_ID = "template_2y2c309";
 window.EMAILJS_PUBLIC_KEY = "vQdFZ_3TQhMLDP1z3";

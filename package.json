@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/embed-capture.js"
+    "test": "node --test test/security.test.js && node test/embed-capture.js"
   },
   "repository": {
     "type": "git",

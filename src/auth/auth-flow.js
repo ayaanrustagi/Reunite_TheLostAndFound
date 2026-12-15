@@ -1,19 +1,15 @@
 
 /**
  * @file auth-flow.js
- * @description Manages user and admin authentication flows including credentials checking, Email OTP generation, transmission, verification, and registration.
+ * @description The sign-in and sign-up form. Passwords and email codes are checked by the server; this file only collects them.
  * @authors Ayaan Rustagi, Sree Kondapalli, Tushaar Singh
  */
-
-const EMAILJS_SERVICE_ID = window.EMAILJS_SERVICE_ID || "service_gpf5o4g";
-const EMAILJS_OTP_TEMPLATE_ID = "template_35ebnrp";
-const EMAILJS_PUBLIC_KEY = window.EMAILJS_PUBLIC_KEY || "vQdFZ_3TQhMLDP1z3";
 
 let authMode = 'login';
 let loginMethod = 'password';
 let authStep = 'send';
-let generatedOTP = null;
-// SECURITY UPDATE: Admin code verification moved to server-side.
+// Set by the server: false when it cannot send email, which hides the code option.
+let emailCodesAvailable = false;
 
 /**
  * Configure UI styling and input groups based on the selected mode ('login' or 'signup').
@@ -27,7 +23,6 @@ function setAuthMode(mode) {
     // swap between login and signup
     authMode = mode;
     authStep = 'send';
-    generatedOTP = null;
 
     const title = document.getElementById('authTitle');
     const submitBtn = document.getElementById('authSubmitBtn');
@@ -151,277 +146,181 @@ async function handleAuthStep() {
 }
 window.handleAuthStep = handleAuthStep;
 
+/** Shows a message under the form. */
+function setAuthStatus(text, type = '') {
+    const status = document.getElementById('authStatus');
+    if (!status) return;
+    status.textContent = text;
+    status.className = `status-msg ${type}`.trim();
+}
+
+/** Remembers who signed in, for drawing the menu, then opens their dashboard. */
+function finishSignIn(user) {
+    localStorage.setItem("reunite_session", JSON.stringify(user));
+    setAuthStatus("SIGNED IN. REDIRECTING...", 'success');
+    setTimeout(() => {
+        window.location.href = `index.html#${user.role === 'admin' ? 'admin' : 'dashboard'}`;
+    }, 1000);
+}
+
+const fieldValue = id => document.getElementById(id)?.value.trim() || '';
+
 /**
- * Perform password-based login by calling the auth API endpoint.
- * Saves the session in local storage and redirects the user on success.
- * 
+ * Sign in with an email and password.
+ *
  * @async
  * @function loginWithPassword
  * @returns {Promise<void>}
  */
 async function loginWithPassword() {
-    const email = document.getElementById('authEmail').value.trim();
-    const password = document.getElementById('authPassword').value.trim();
-    const status = document.getElementById('authStatus');
+    const email = fieldValue('authEmail');
+    const password = fieldValue('authPassword');
     const submitBtn = document.getElementById('authSubmitBtn');
 
     if (!email || !password) {
-        status.textContent = "EMAIL AND PASSWORD REQUIRED";
-        status.className = "status-msg error";
+        setAuthStatus("EMAIL AND PASSWORD REQUIRED", 'error');
         return;
     }
 
-    status.textContent = "Verifying credentials...";
-    status.className = "status-msg";
+    setAuthStatus("Checking your details...");
     submitBtn.disabled = true;
-
     try {
-        const user = await window.apiLogin(email, password);
-
-        localStorage.setItem("reunite_session", JSON.stringify(user));
-
-        status.textContent = "ACCESS GRANTED. REDIRECTING...";
-        status.className = "status-msg success";
-
-        setTimeout(() => {
-            const target = user.role === 'admin' ? 'admin' : 'dashboard';
-            window.location.href = `index.html#${target}`;
-        }, 1000);
-
+        finishSignIn(await window.apiLogin(email, password));
     } catch (err) {
-        console.error("Login Error:", err);
-        status.textContent = (err.error || "LOGIN FAILED").toUpperCase();
-        status.className = "status-msg error";
+        setAuthStatus(err.message.toUpperCase(), 'error');
         submitBtn.disabled = false;
     }
 }
 window.loginWithPassword = loginWithPassword;
 
+/** Returns what is missing from the form, or an empty string. */
+function findFormProblem() {
+    if (!fieldValue('authEmail')) return "EMAIL ADDRESS IS REQUIRED";
+    if (authMode !== 'signup') return '';
+    if (!fieldValue('authName')) return "FULL NAME IS REQUIRED";
+    if (fieldValue('authPassword').length < 8) return "USE A PASSWORD WITH AT LEAST 8 CHARACTERS";
+    return '';
+}
+
+/** Swaps the form for the code box. */
+function showCodeStep() {
+    authStep = 'verify';
+    ['nameGroup', 'passwordGroup', 'authModeLink', 'adminAuthGroup', 'loginMethods'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
+    });
+    document.getElementById('authEmail')?.classList.add('hidden');
+    document.getElementById('otpGroup')?.classList.remove('hidden');
+    document.getElementById('resendBtn')?.classList.remove('hidden');
+    const title = document.getElementById('authTitle');
+    if (title) title.textContent = "Check your email";
+    document.getElementById('authOTP')?.focus();
+}
+
 /**
- * Generate a 6-digit cryptographic verification code and transmit it to the user via EmailJS.
- * Checks account existence state depending on login/signup constraints before dispatching.
- * 
+ * Ask the server to email a code. If it cannot send email, sign-up goes ahead
+ * without one and the account is marked as unconfirmed.
+ *
  * @async
  * @function sendOTP
  * @returns {Promise<void>}
  */
 async function sendOTP() {
-    // blast an email code
-    const email = document.getElementById('authEmail').value.trim();
-    const name = document.getElementById('authName').value.trim();
-    const password = document.getElementById('authPassword').value.trim();
-    const status = document.getElementById('authStatus');
     const submitBtn = document.getElementById('authSubmitBtn');
-
-    if (!email) {
-        status.textContent = "EMAIL ADDRESS IS REQUIRED";
-        status.className = "status-msg error";
+    const problem = findFormProblem();
+    if (problem) {
+        setAuthStatus(problem, 'error');
+        return;
+    }
+    if (authMode === 'signup' && !emailCodesAvailable) {
+        await registerAccount('');
         return;
     }
 
-    if (authMode === 'signup' && !name) {
-        status.textContent = "FULL NAME IS REQUIRED";
-        status.className = "status-msg error";
-        return;
-    }
-
-    if (authMode === 'signup' && !password) {
-        status.textContent = "PASSWORD IS REQUIRED FOR SIGNUP";
-        status.className = "status-msg error";
-        return;
-    }
-
-    status.textContent = "Verifying account status...";
-    status.className = "status-msg";
+    const email = fieldValue('authEmail');
+    setAuthStatus("Sending your code...");
     submitBtn.disabled = true;
-
     try {
-        // Check if user exists using API
-        const existingUser = await window.apiGetProfile(email);
-
-        if (authMode === 'signup' && existingUser) {
-            status.textContent = "ACCOUNT ALREADY EXISTS. PLEASE SIGN IN.";
-            status.className = "status-msg error";
-            submitBtn.disabled = false;
-            return;
-        }
-
-        if (authMode === 'login' && !existingUser) {
-            status.textContent = "NO ACCOUNT FOUND. PLEASE SIGN UP FIRST.";
-            status.className = "status-msg error";
-            submitBtn.disabled = false;
-            return;
-        }
-
-        status.textContent = "Sending verification code...";
-    } catch (err) {
-        console.error("Critical Auth Check Error:", err);
-    }
-
-    const array = new Uint32Array(1);
-    crypto.getRandomValues(array);
-    generatedOTP = (100000 + (array[0] % 900000)).toString();
-
-    const templateParams = {
-        to_email: email,
-        email: email,
-        recipient: email,
-        to_name: name || "REUNITE User",
-        otp_code: generatedOTP,
-        subject: "Security Verification Code"
-    };
-
-    try {
-        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_OTP_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
-
-        status.textContent = "CODE SENT SUCCESSFULLY";
-        status.className = "status-msg success";
-
-        authStep = 'verify';
-        if (location.href.includes('login.html')) {
-            const otpGroup = document.getElementById('otpGroup');
-            if (otpGroup) otpGroup.classList.remove('hidden');
-            const resend = document.getElementById('resendBtn');
-            if (resend) resend.classList.remove('hidden');
-
-            const nameGroup = document.getElementById('nameGroup');
-            if (nameGroup) nameGroup.classList.add('hidden');
-            const emailInput = document.getElementById('authEmail');
-            if (emailInput) emailInput.classList.add('hidden');
-            const passwordGroup = document.getElementById('passwordGroup');
-            if (passwordGroup) passwordGroup.classList.add('hidden');
-            const modeLink = document.getElementById('authModeLink');
-            if (modeLink) modeLink.classList.add('hidden');
-            const adminAuthGroup = document.getElementById('adminAuthGroup');
-            if (adminAuthGroup) adminAuthGroup.classList.add('hidden');
-
-            if (document.getElementById('authTitle')) {
-                document.getElementById('authTitle').textContent = "Verify Your Identity";
-            }
-        }
-
-        status.textContent = `WE SENT A CODE TO ${email.toUpperCase()}`;
-        status.className = "status-msg";
-
+        await window.apiRequestCode(email, authMode);
+        showCodeStep();
         submitBtn.textContent = "Verify";
-        submitBtn.disabled = false;
-
-        const otpInput = document.getElementById('authOTP');
-        if (otpInput) otpInput.focus();
+        setAuthStatus(authMode === 'signup'
+            ? `WE SENT A CODE TO ${email.toUpperCase()}`
+            : `IF ${email.toUpperCase()} HAS AN ACCOUNT, A CODE IS ON ITS WAY`);
     } catch (err) {
-        console.error("EmailJS Error:", err);
-        const errorMsg = err?.text || err?.message || "CHECK SERVICE/TEMPLATE ID";
-        status.textContent = "SEND FAILED: " + errorMsg.toUpperCase();
-        status.className = "status-msg error";
-        submitBtn.disabled = false;
+        setAuthStatus(err.message.toUpperCase(), 'error');
     }
+    submitBtn.disabled = false;
 }
 window.sendOTP = sendOTP;
 
+/** Creates the account. The server checks the code and any admin code. */
+async function registerAccount(code) {
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const wantsAdmin = document.getElementById('isAdminAuth')?.checked;
+
+    setAuthStatus("Creating your account...");
+    submitBtn.disabled = true;
+    try {
+        finishSignIn(await window.apiRegister({
+            email: fieldValue('authEmail'),
+            full_name: fieldValue('authName'),
+            password: fieldValue('authPassword'),
+            role: wantsAdmin ? 'admin' : 'student',
+            admin_code: wantsAdmin ? fieldValue('adminCodeAuth') : '',
+            code
+        }));
+    } catch (err) {
+        setAuthStatus(err.message.toUpperCase(), 'error');
+        submitBtn.disabled = false;
+    }
+}
+
 /**
- * Verifies the user-entered OTP. Registers the profile if in signup mode or authenticates existing profile.
- * 
+ * Send the typed code to the server to finish signing in or signing up.
+ *
  * @async
  * @function verifyOTP
  * @returns {Promise<void>}
  */
 async function verifyOTP() {
-    // check the code and let them in
-    const otpInput = document.getElementById('authOTP');
-    const enteredOTP = otpInput ? otpInput.value.trim() : "";
-    const emailInput = document.getElementById('authEmail');
-    const email = emailInput ? emailInput.value.trim() : "";
-    const nameInput = document.getElementById('authName');
-    const name = nameInput ? nameInput.value.trim() : "";
-    const passwordInput = document.getElementById('authPassword');
-    const password = passwordInput ? passwordInput.value.trim() : "";
-
-    const status = document.getElementById('authStatus');
-
-    // Reject unless a code was actually sent (generatedOTP set) AND the entered
-    // code matches it exactly. The `!generatedOTP` guard blocks verifying before
-    // any code was requested.
-    if (!generatedOTP || enteredOTP !== generatedOTP) {
-        if (status) {
-            status.textContent = "INVALID VERIFICATION CODE";
-            status.className = "status-msg error";
-        }
+    const code = fieldValue('authOTP');
+    if (!/^\d{6}$/.test(code)) {
+        setAuthStatus("ENTER THE 6-DIGIT CODE", 'error');
+        return;
+    }
+    if (authMode === 'signup') {
+        await registerAccount(code);
         return;
     }
 
-    if (status) {
-        status.textContent = "Verifying...";
-        status.className = "status-msg";
-    }
-
+    setAuthStatus("Checking your code...");
     try {
-        let userData = null;
-
-        if (authMode === 'signup') {
-            const newId = 'user_' + Math.random().toString(36).substr(2, 9);
-            const isAdminChecked = document.getElementById('isAdminAuth')?.checked;
-            const adminCodeInput = document.getElementById('adminCodeAuth');
-            const enteredCode = adminCodeInput ? adminCodeInput.value.trim() : "";
-
-            const userRole = isAdminChecked ? 'admin' : 'student';
-
-            userData = await window.apiRegister({
-                id: newId,
-                email: email,
-                full_name: name || email.split('@')[0],
-                password: password,
-                role: userRole,
-                admin_code: enteredCode // Send code to backend for verification
-            });
-
-        } else {
-            // OTP Login: Password check skipped as identity is verified via Email OTP - just get profile
-            userData = await window.apiGetProfile(email);
-        }
-
-        if (!userData) throw new Error("Could not retrieve user profile.");
-
-        localStorage.setItem("reunite_session", JSON.stringify(userData));
-
-        if (status) {
-            status.textContent = "ACCESS GRANTED. REDIRECTING...";
-            status.className = "status-msg success";
-        }
-
-        setTimeout(() => {
-            const target = userData.role === 'admin' ? 'admin' : 'dashboard';
-            window.location.href = `index.html#${target}`;
-        }, 1200);
-
+        finishSignIn(await window.apiLoginWithCode(fieldValue('authEmail'), code));
     } catch (err) {
-        console.error("Verification/API Error:", err);
-        if (status) {
-            status.textContent = "API ERROR: " + (err.message || err.error || "COULD NOT SYNC PROFILE").toUpperCase();
-            status.className = "status-msg error";
-        }
+        setAuthStatus(err.message.toUpperCase(), 'error');
     }
 }
 window.verifyOTP = verifyOTP;
 
-document.addEventListener('DOMContentLoaded', () => {
-    const emailjs = window.emailjs;
-    if (typeof emailjs !== "undefined") {
-        emailjs.init(EMAILJS_PUBLIC_KEY);
+/** Offers email codes only if the server can send them. */
+async function loadAuthOptions() {
+    try {
+        ({ emailCodes: emailCodesAvailable } = await window.apiGetAuthOptions());
+    } catch (err) {
+        console.error("Auth options failed:", err);
     }
-    if (window.loadAccessibilitySettings) {
-        window.loadAccessibilitySettings();
-    }
+    document.getElementById('tabOTP')?.classList.toggle('hidden', !emailCodesAvailable);
+}
 
-    const sessionStr = localStorage.getItem("reunite_session");
-    if (sessionStr) {
-        try {
-            const user = JSON.parse(sessionStr);
-            if (user && user.email) {
-                const target = user.role === 'admin' ? 'admin' : 'dashboard';
-                window.location.href = `index.html#${target}`;
-            }
-        } catch (e) {}
+document.addEventListener('DOMContentLoaded', async () => {
+    if (window.loadAccessibilitySettings) window.loadAccessibilitySettings();
+    loadAuthOptions();
+
+    // Already signed in? Ask the server, because the saved copy may be out of date.
+    try {
+        const user = await window.apiGetMe();
+        window.location.href = `index.html#${user.role === 'admin' ? 'admin' : 'dashboard'}`;
+    } catch (err) {
+        if (err.status === 401) localStorage.removeItem("reunite_session");
     }
 });
-
-   

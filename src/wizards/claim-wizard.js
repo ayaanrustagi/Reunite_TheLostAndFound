@@ -454,14 +454,7 @@
 
                 const item = (window.items || []).find(i => i.id === newClaim.item_id);
 
-                if (item && item.contact_email && window.sendEmailUpdate) {
-                    sendEmailUpdate(
-                        item.contact_email, item.contact_name,
-                        'New Claim Submitted',
-                        `A claim has been submitted for your item "${item.title}". Log in to the portal to review it.`,
-                        item.title
-                    );
-                }
+                // The server emails whoever reported the item.
                 if (window.sendEmailUpdate) {
                     sendEmailUpdate(
                         newClaim.claimant_email, newClaim.claimant_name,

@@ -158,6 +158,8 @@ Reunite/
    PORT=3000
    MONGO_URI="your_mongodb_connection_string"
    ADMIN_SECRET="your_custom_admin_access_code"
+   JWT_SECRET="a_long_random_string"          # signs session cookies, required when hosted
+   SENSOR_KEY="shared_with_the_box_sensor"   # sensor readings are refused without it
    EMAILJS_PUBLIC_KEY="your_emailjs_public_key"
    GROQ_API_KEY="your_groq_api_key"
    MATCH_MAX_CANDIDATES=8

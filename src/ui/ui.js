@@ -159,7 +159,7 @@ function openItemModal(id) {
     document.getElementById('modalTitle').textContent = item.title;
     document.getElementById('modalLocation').textContent = item.location;
     document.getElementById('modalDescription').textContent = item.description;
-    document.getElementById('modalContactName').textContent = item.contact_name;
+    document.getElementById('modalContactName').textContent = item.contact_name || 'Use Send Message';
     document.getElementById('modalDate').textContent = item.date_found;
 
     // Manage image vs placeholder
@@ -413,7 +413,7 @@ function openSendMessageModal() {
         const recip = document.getElementById('smRecipient');
         if (recip) {
             recip.innerHTML = `
-                <option value="${item.contact_email || item.finder_email || 'admin'}">${item.finder_name || 'Item Reporter'}</option>
+                <option value="reporter">Item Reporter</option>
                 <option value="admin">System Admins</option>
             `;
         }
@@ -475,7 +475,7 @@ window.closeSendMessageModal = closeSendMessageModal;
 
 /**
  * Validate and submit the message payload to the messages REST endpoint.
- * Triggers optional email notifications via EmailJS.
+ * The server finds the reporter's address and emails them, so it is never shown here.
  * 
  * @async
  * @function handleSendMessageSubmit
@@ -496,7 +496,6 @@ async function handleSendMessageSubmit(event) {
     }
 
     const recipientVal = document.getElementById('smRecipient') ? document.getElementById('smRecipient').value : "admin";
-    const recipientEmail = recipientVal === "admin" ? "admin@reunite.com" : recipientVal;
 
     const msgRecord = {
         id: "msg_" + Math.random().toString(36).substr(2, 9),
@@ -504,7 +503,7 @@ async function handleSendMessageSubmit(event) {
         item_title: item ? (item.title || item.item_name) : 'General Inquiry',
         sender_name: senderName,
         sender_email: senderEmail,
-        recipient_email: recipientEmail,
+        recipient: recipientVal,
         message: messageText,
         created_at: new Date().toISOString()
     };
@@ -513,31 +512,9 @@ async function handleSendMessageSubmit(event) {
     const success = await window.apiUpsert('messages', msgRecord);
     
     if (success) {
-        if (window.showSuccess) {
-            window.showSuccess("Message Sent!");
-        } else {
-            window.showSuccess("Message Sent!");
-        }
-        
-        closeSendMessageModal();
+        if (window.showSuccess) window.showSuccess("Message Sent!");
 
-        // Also trigger email notification via EmailJS if enabled
-        if (window.sendEmailUpdate) {
-            try {
-                await window.sendEmailUpdate(
-                    msgRecord.recipient_email,
-                    item.finder_name || "REUNITE User",
-                    `Inquiry about: ${msgRecord.item_title}`,
-                    `Hey ${item.finder_name || "there"},\n\n` +
-                    `${msgRecord.sender_name} (${msgRecord.sender_email}) sent you a message about your item "${msgRecord.item_title}":\n\n` +
-                    `"${msgRecord.message}"\n\n` +
-                    `Log in to the dashboard to view and reply to this message.`,
-                    msgRecord.item_title
-                );
-            } catch (emailErr) {
-                console.error("EmailJS Error:", emailErr);
-            }
-        }
+        closeSendMessageModal();
     } else {
         if (window.hideLoading) window.hideLoading();
         if (window.showError) window.showError("Failed to send message");
@@ -974,6 +951,7 @@ window.updateAuthUI = updateAuthUI;
  * @returns {void}
  */
 function handleLogout() {
+    window.apiLogout().catch(err => console.error("LOGOUT FAILED:", err)).then(() => window.apiSync());
     localStorage.removeItem("reunite_session");
     window.currentUser = null;
     if (window.updateAuthUI) window.updateAuthUI();

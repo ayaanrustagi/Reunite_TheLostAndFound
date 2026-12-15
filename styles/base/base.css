@@ -350,3 +350,7 @@ body {
 @media (max-width: 1024px) {
     /* Zoom removed to allow native responsive design to work correctly. */
 }
+/* The hidden attribute wins over any display set by a class. */
+[hidden] {
+    display: none !important;
+}
